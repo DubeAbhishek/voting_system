@@ -1,0 +1,132 @@
+{% extends "voting/base.html" %}
+{% block title %}Vote — WOVS{% endblock %}
+{% block content %}
+<div class="dash">
+  <div class="dash-top">
+    <div>
+      <h1>Cast Your Vote</h1>
+      <div class="dash-meta">Voter ID: <code>{{ voter_id }}</code></div>
+    </div>
+    <a href="{% url 'voter_logout' %}" class="btn btn-outline btn-sm">Logout</a>
+  </div>
+
+  {% if has_voted %}
+  <div class="voted-banner">
+    <div class="voted-check">&#10004;</div>
+    <div>
+      <strong>Your vote has been recorded on the blockchain.</strong>
+      <p>Thank you for participating in this election.</p>
+    </div>
+  </div>
+  {% else %}
+  <p class="hint-text" style="margin-bottom:1.25rem">Select a candidate and confirm your vote. You can only vote once.</p>
+  {% endif %}
+
+  <div class="cand-list">
+    {% for c in candidates %}
+    <div class="cand-card {% if has_voted %}done{% endif %}" data-id="{{ c.pk }}" onclick="handleCardClick(this)">
+      <div class="cand-photo-wrap">
+        {% if c.photo %}
+        <img src="{{ c.photo.url }}" class="cand-photo" alt="{{ c.name }}">
+        {% else %}
+        <div class="cand-photo-ph">{{ c.name|first }}</div>
+        {% endif %}
+      </div>
+      <div class="cand-info">
+        <span class="cand-sym">{{ c.symbol }}</span>
+        <div>
+          <div class="cand-name">{{ c.name }}</div>
+          <div class="cand-party">{{ c.party }}</div>
+        </div>
+      </div>
+      {% if not has_voted %}
+      <div class="cand-radio" id="radio-{{ c.pk }}"></div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state">No candidates have been added yet.</div>
+    {% endfor %}
+  </div>
+
+  {% if not has_voted %}
+  <div id="votePanel" class="vote-panel" style="display:none">
+    <div class="vote-panel-inner">
+      <span>Selected: <strong id="selName"></strong></span>
+      <button class="btn btn-primary btn-lg" onclick="submitVote()">Confirm Vote &#9741;</button>
+      <button class="btn btn-ghost" onclick="clearPick()">Change</button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div id="toast" class="toast"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var hasVoted = {% if has_voted %}true{% else %}false{% endif %};
+var selId = null;
+
+function handleCardClick(card) {
+  if (hasVoted) return;
+  pickCand(card);
+}
+
+function pickCand(card) {
+  document.querySelectorAll('.cand-card').forEach(function(c) {
+    c.classList.remove('selected');
+    var r = c.querySelector('.cand-radio');
+    if (r) r.style.background = '';
+  });
+  card.classList.add('selected');
+  var r = card.querySelector('.cand-radio');
+  if (r) r.style.background = 'var(--accent)';
+  selId = card.dataset.id;
+  document.getElementById('selName').textContent = card.querySelector('.cand-name').textContent;
+  document.getElementById('votePanel').style.display = 'block';
+}
+
+function clearPick() {
+  selId = null;
+  document.querySelectorAll('.cand-card').forEach(function(c) {
+    c.classList.remove('selected');
+    var r = c.querySelector('.cand-radio');
+    if (r) r.style.background = '';
+  });
+  document.getElementById('votePanel').style.display = 'none';
+}
+
+async function submitVote() {
+  if (!selId) return;
+  var btn = document.querySelector('#votePanel .btn-primary');
+  btn.textContent = 'Recording...';
+  btn.disabled = true;
+  try {
+    var resp = await fetch("{% url 'cast_vote' %}", {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},
+      body: JSON.stringify({candidate_id: selId})
+    });
+    var data = await resp.json();
+    if (data.success) {
+      showToast(data.message, 'success');
+      setTimeout(function(){ location.reload(); }, 1800);
+    } else {
+      showToast(data.error, 'error');
+      btn.textContent = 'Confirm Vote';
+      btn.disabled = false;
+    }
+  } catch(e) {
+    showToast('Network error. Try again.', 'error');
+    btn.textContent = 'Confirm Vote';
+    btn.disabled = false;
+  }
+}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(function(){ t.className = 'toast'; }, 3500);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "voting/base.html" %}
+{% block title %}Face Verification — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-ico">&#128247;</div>
+      <h1>Face Verification</h1>
+      <p>Hi <strong>{{ voter.full_name }}</strong> — verify your face to proceed</p>
+    </div>
+    <div class="face-compare">
+      <div class="face-col">
+        <div class="face-lbl">Registered Face</div>
+        {% if voter.face_image %}
+        <img src="{{ voter.face_image.url }}" class="face-img" alt="Registered">
+        {% else %}
+        <div class="face-img face-ph">No face stored</div>
+        {% endif %}
+      </div>
+      <div class="face-arrow">&#8596;</div>
+      <div class="face-col">
+        <div class="face-lbl">Live Camera</div>
+        <video id="fv" autoplay playsinline class="face-img" style="display:none;object-fit:cover"></video>
+        <div id="fvPh" class="face-img face-ph">&#128247;</div>
+        <canvas id="fc" style="display:none"></canvas>
+      </div>
+    </div>
+    <div id="vstatus" class="vstatus" style="display:none"></div>
+    <div class="cam-btns" style="justify-content:center;margin-top:1rem">
+      <button class="btn btn-outline" id="startBtn" onclick="startFace()">Start Camera</button>
+      <button class="btn btn-primary" id="verifyBtn" onclick="doVerify()" style="display:none">Verify Face</button>
+    </div>
+    <p class="hint-text" style="text-align:center;margin-top:.5rem">Look directly at the camera in good lighting.</p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var verifyUrl = "{% url 'verify_face' %}";
+var redirectUrl = "{% url 'voter_dashboard' %}";
+var fs = null;
+async function startFace() {
+  try {
+    fs = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    var v = document.getElementById('fv');
+    v.srcObject = fs; v.style.display = 'block';
+    document.getElementById('fvPh').style.display = 'none';
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('verifyBtn').style.display = 'inline-flex';
+  } catch(e) { alert('Camera access required for face verification.'); }
+}
+async function doVerify() {
+  var v = document.getElementById('fv'), c = document.getElementById('fc');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  var url = c.toDataURL('image/jpeg', 0.85);
+  var s = document.getElementById('vstatus');
+  s.style.display = 'block'; s.className = 'vstatus loading'; s.textContent = 'Verifying face...';
+  var fd = new FormData();
+  fd.append('face_data', url);
+  fd.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+  var r = await fetch(verifyUrl, {method:'POST', body:fd});
+  var d = await r.json();
+  if (d.success) {
+    if (fs) fs.getTracks().forEach(function(t){t.stop();});
+    s.className = 'vstatus success'; s.textContent = 'Face verified! Redirecting...';
+    setTimeout(function(){ window.location.href = redirectUrl; }, 1400);
+  } else {
+    s.className = 'vstatus error'; s.textContent = 'Verification failed: ' + d.error;
+  }
+}
+</script>
+{% endblock %}

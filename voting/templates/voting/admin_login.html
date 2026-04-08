@@ -1,0 +1,27 @@
+{% extends "voting/base.html" %}
+{% block title %}Admin Login — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-ico">&#128737;</div>
+      <h1>Admin Login</h1>
+      <p>Enter your admin ID and password</p>
+    </div>
+    <form method="post" action="{% url 'admin_login' %}">
+      {% csrf_token %}
+      <div class="fg">
+        <label>Admin Username</label>
+        <input type="text" name="username" placeholder="admin" required autofocus>
+      </div>
+      <div class="fg">
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Admin password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" style="margin-top:.5rem">Login</button>
+    </form>
+    <div class="notice" style="margin-top:1.25rem">Default: <code>admin</code> / <code>admin123</code></div>
+    <p class="switch-link"><a href="{% url 'voter_login' %}">&larr; Voter login</a></p>
+  </div>
+</div>
+{% endblock %}

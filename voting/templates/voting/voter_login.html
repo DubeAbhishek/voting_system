@@ -1,0 +1,205 @@
+{% extends "voting/base.html" %}
+{% block title %}Voter Login — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-ico">&#128505;</div>
+      <h1>Voter Login</h1>
+      <p>ID / Aadhar / QR &nbsp;+&nbsp; DOB &nbsp;+&nbsp; CAPTCHA &nbsp;+&nbsp; Face</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('id', this)">Voter ID / Aadhar</button>
+      <button class="tab" onclick="switchTab('qr', this)">QR Barcode</button>
+    </div>
+
+    <!-- ── TAB 1: Voter ID or Aadhar ──────────────────────────── -->
+    <div id="tab-id">
+      <form method="post" action="{% url 'voter_login' %}">
+        {% csrf_token %}
+        <div class="fg">
+          <label>Voter ID or Aadhar Number</label>
+          <input type="text" name="identifier"
+                 placeholder="Enter Voter ID (e.g. WOVS12345678) or 12-digit Aadhar"
+                 required autofocus>
+          <div class="field-hint">You can use either your Voter ID or Aadhar number</div>
+        </div>
+        <div class="fg">
+          <label>Date of Birth</label>
+          <input type="date" name="dob" required>
+        </div>
+        <div class="fg">
+          <label>CAPTCHA — type the characters shown</label>
+          <div class="captcha-row">
+            <img id="captchaImg" src="" alt="CAPTCHA" class="captcha-img">
+            <button type="button" class="btn btn-ghost btn-sm"
+                    onclick="loadCaptcha('captchaImg')" title="Refresh CAPTCHA">&#8635;</button>
+          </div>
+          <input type="text" name="captcha"
+                 placeholder="Type the characters above"
+                 autocomplete="off" required style="margin-top:.5rem">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          Login &rarr; Verify Face
+        </button>
+      </form>
+    </div>
+
+    <!-- ── TAB 2: QR Barcode ───────────────────────────────────── -->
+    <div id="tab-qr" style="display:none">
+      <p class="hint-text">Scan your QR barcode received after registration, then enter your DOB and CAPTCHA.</p>
+
+      <div class="cam-box" id="qrBox">
+        <video id="qrVid" autoplay playsinline style="display:none;width:100%"></video>
+        <div id="qrPh" class="cam-ph">
+          <span>&#128242;</span>
+          <p>Click Start QR Scanner</p>
+        </div>
+      </div>
+      <div id="qrDetected" class="qr-found" style="display:none"></div>
+      <button class="btn btn-outline btn-full" style="margin-top:.75rem" onclick="startQR()">
+        Start QR Scanner
+      </button>
+
+      <div id="qrFields" style="display:none;margin-top:1.25rem">
+        <div class="fg">
+          <label>Date of Birth</label>
+          <input type="date" id="qrDob" required>
+        </div>
+        <div class="fg">
+          <label>CAPTCHA — type the characters shown</label>
+          <div class="captcha-row">
+            <img id="captchaImgQR" src="" alt="CAPTCHA" class="captcha-img">
+            <button type="button" class="btn btn-ghost btn-sm"
+                    onclick="loadCaptcha('captchaImgQR')" title="Refresh">&#8635;</button>
+          </div>
+          <input type="text" id="qrCaptcha"
+                 placeholder="Type the characters above"
+                 autocomplete="off" style="margin-top:.5rem">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="submitQRLogin()">
+          Login &rarr; Verify Face
+        </button>
+        <div id="qrError" class="err-msg" style="display:none;margin-top:.5rem"></div>
+      </div>
+    </div>
+
+    <div class="auth-divider"><span>New voter?</span></div>
+    <a href="{% url 'voter_register' %}" class="btn btn-outline btn-full">Register here</a>
+    <p class="switch-link" style="margin-top:.75rem">
+      <a href="{% url 'admin_login' %}">Admin login &rarr;</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+var detectedVoterId = null;
+var qrStream = null;
+var qrTimer = null;
+
+// Load CAPTCHA image into given img element id
+function loadCaptcha(imgId) {
+  fetch("{% url 'get_captcha' %}")
+    .then(function(r){ return r.json(); })
+    .then(function(d){ document.getElementById(imgId).src = d.image; });
+}
+
+// Load both CAPTCHAs on page ready
+document.addEventListener('DOMContentLoaded', function() {
+  loadCaptcha('captchaImg');
+  loadCaptcha('captchaImgQR');
+});
+
+// Tab switching
+function switchTab(name, btn) {
+  document.getElementById('tab-id').style.display = name === 'id' ? 'block' : 'none';
+  document.getElementById('tab-qr').style.display  = name === 'qr' ? 'block' : 'none';
+  document.querySelectorAll('.tab').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+}
+
+// Start QR camera scanner
+async function startQR() {
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia(
+      {video: {facingMode: 'environment'}, audio: false}
+    );
+    var vid = document.getElementById('qrVid');
+    vid.srcObject = qrStream;
+    vid.style.display = 'block';
+    document.getElementById('qrPh').style.display = 'none';
+
+    var canvas = document.createElement('canvas');
+    qrTimer = setInterval(function() {
+      if (vid.readyState !== vid.HAVE_ENOUGH_DATA) return;
+      canvas.width  = vid.videoWidth;
+      canvas.height = vid.videoHeight;
+      canvas.getContext('2d').drawImage(vid, 0, 0);
+      var imgData = canvas.getContext('2d').getImageData(
+        0, 0, canvas.width, canvas.height
+      );
+      var code = jsQR(imgData.data, imgData.width, imgData.height);
+      if (code) {
+        clearInterval(qrTimer);
+        qrStream.getTracks().forEach(function(t){ t.stop(); });
+        vid.style.display = 'none';
+        document.getElementById('qrPh').style.display = 'flex';
+        detectedVoterId = code.data;
+        var det = document.getElementById('qrDetected');
+        det.style.display = 'block';
+        det.textContent = 'QR detected — Voter ID: ' + code.data;
+        document.getElementById('qrFields').style.display = 'block';
+        loadCaptcha('captchaImgQR');
+      }
+    }, 250);
+  } catch(e) {
+    alert('Camera access denied. Please allow camera access in your browser.');
+  }
+}
+
+// Submit QR login
+async function submitQRLogin() {
+  if (!detectedVoterId) {
+    alert('Please scan your QR barcode first.');
+    return;
+  }
+  var dob     = document.getElementById('qrDob').value.trim();
+  var captcha = document.getElementById('qrCaptcha').value.trim();
+  var err     = document.getElementById('qrError');
+  err.style.display = 'none';
+
+  if (!dob) { err.style.display='block'; err.textContent='Please enter your date of birth.'; return; }
+  if (!captcha) { err.style.display='block'; err.textContent='Please enter the CAPTCHA.'; return; }
+
+  try {
+    var resp = await fetch("{% url 'barcode_login' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({
+        voter_id: detectedVoterId,
+        dob: dob,
+        captcha: captcha
+      })
+    });
+    var data = await resp.json();
+    if (data.success) {
+      window.location.href = data.redirect;
+    } else {
+      err.style.display = 'block';
+      err.textContent = data.error;
+      loadCaptcha('captchaImgQR');
+    }
+  } catch(e) {
+    err.style.display = 'block';
+    err.textContent = 'Network error. Please try again.';
+  }
+}
+</script>
+{% endblock %}

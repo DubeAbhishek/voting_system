@@ -1,0 +1,35 @@
+{% extends "voting/base.html" %}
+{% block title %}Home — Web-Based Online Voting System{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-body">
+    <div class="live-pill"><span class="dot"></span> Live Election</div>
+    <h1>Web-Based Online<br><span class="accent-text">Voting System</span></h1>
+    <p class="hero-sub">Secure, transparent, and blockchain-verified digital elections.</p>
+    <div class="hero-stats">
+      <div class="hstat"><span class="hstat-n">{{ voter_count }}</span><span class="hstat-l">Voters</span></div>
+      <div class="hstat-div"></div>
+      <div class="hstat"><span class="hstat-n">{{ candidate_count }}</span><span class="hstat-l">Candidates</span></div>
+      <div class="hstat-div"></div>
+      <div class="hstat"><span class="hstat-n">{{ total_votes }}</span><span class="hstat-l">Votes Cast</span></div>
+    </div>
+    <div class="hero-actions">
+      <a href="{% url 'voter_register' %}" class="btn btn-primary btn-lg">Register to Vote</a>
+      <a href="{% url 'voter_login' %}" class="btn btn-outline btn-lg">Login &amp; Vote</a>
+      {% if results_declared %}
+      <a href="{% url 'results' %}" class="btn btn-outline btn-lg">&#128202; View Results</a>
+      {% endif %}
+    </div>
+    {% if not results_declared %}
+    <p style="margin-top:1.25rem;font-size:.8rem;color:var(--text3)">Results will be displayed here once declared by the admin.</p>
+    {% endif %}
+  </div>
+</section>
+<section class="feature-strip">
+  <div class="feat"><div class="feat-ico">&#128274;</div><div class="feat-text"><strong>Blockchain Secured</strong><span>SHA-256 hashed, tamper-proof</span></div></div>
+  <div class="feat"><div class="feat-ico">&#128247;</div><div class="feat-text"><strong>Face Verified</strong><span>Biometric login required</span></div></div>
+  <div class="feat"><div class="feat-ico">&#128242;</div><div class="feat-text"><strong>QR Barcode Login</strong><span>Scan to login instantly</span></div></div>
+  <div class="feat"><div class="feat-ico">&#128737;</div><div class="feat-text"><strong>One Vote Only</strong><span>Cryptographically enforced</span></div></div>
+</section>
+{% endblock %}

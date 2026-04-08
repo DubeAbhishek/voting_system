@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{% block title %}Web-Based Online Voting System{% endblock %}</title>
+{% load static %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'voting/css/style.css' %}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{% url 'home' %}" class="nav-brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    <span class="brand-name">WOVS</span>
+    <span class="brand-tagline">Online Voting System</span>
+  </a>
+  <div class="nav-center">
+    <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+    <a href="{% url 'results' %}" class="nav-link {% if request.resolver_match.url_name == 'results' %}active{% endif %}">Results</a>
+    <a href="{% url 'blockchain_explorer' %}" class="nav-link {% if request.resolver_match.url_name == 'blockchain_explorer' %}active{% endif %}">Blockchain</a>
+  </div>
+  <div class="nav-right">
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle theme">
+      <span class="theme-icon-sun">&#9728;</span>
+      <span class="theme-icon-moon">&#9790;</span>
+    </button>
+    {% if request.session.voter_id %}
+      <a href="{% url 'voter_dashboard' %}" class="btn btn-sm btn-ghost">Dashboard</a>
+      <a href="{% url 'voter_logout' %}" class="btn btn-sm btn-outline">Logout</a>
+    {% elif request.session.admin_logged_in %}
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-sm btn-ghost">Admin</a>
+      <a href="{% url 'admin_logout' %}" class="btn btn-sm btn-outline">Logout</a>
+    {% else %}
+      <a href="{% url 'voter_login' %}" class="btn btn-sm btn-ghost">Login</a>
+      <a href="{% url 'admin_login' %}" class="btn btn-sm btn-primary">Admin</a>
+    {% endif %}
+  </div>
+</nav>
+
+<main>
+  {% if messages %}
+  <div class="flash-wrap">
+    {% for m in messages %}
+    <div class="flash {% if 'error' in m.tags %}flash-error{% else %}flash-success{% endif %}">
+      <span>{% if 'error' in m.tags %}&#9888;{% else %}&#10004;{% endif %}</span>
+      {{ m }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <p>Web-Based Online Voting System &nbsp;&middot;&nbsp; SHA-256 Blockchain Secured &nbsp;&middot;&nbsp; Django + Python</p>
+</footer>
+
+<script src="{% static 'voting/js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

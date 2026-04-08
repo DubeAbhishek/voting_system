@@ -1,0 +1,40 @@
+{% extends "voting/base.html" %}
+{% block title %}Blockchain Explorer — WOVS{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-hero">
+    <div class="live-pill">&#9741; Chain Explorer</div>
+    <h1>Blockchain Ledger</h1>
+    <p class="hero-sub">Every vote is a permanent SHA-256 hashed block. Tampering breaks the entire chain.</p>
+    <div class="chain-pill {% if chain_valid %}valid{% else %}invalid{% endif %}">
+      {% if chain_valid %}&#10004; All {{ chain|length }} blocks verified — chain intact{% else %}&#10008; Chain integrity error!{% endif %}
+    </div>
+  </div>
+  <div class="chain-list">
+    {% for block in chain %}
+    <div class="block-card {% if block.index == 0 %}genesis{% endif %}">
+      <div class="block-hd">
+        <span class="block-num">#{{ block.index }}</span>
+        <span class="block-type">{% if block.index == 0 %}Genesis Block{% else %}Vote Block{% endif %}</span>
+      </div>
+      <div class="block-bd">
+        {% if block.index > 0 %}
+        <div class="brow"><span class="bk">Voter (hashed)</span><code class="bv">{{ block.data.voter_hash }}</code></div>
+        <div class="brow"><span class="bk">Candidate</span><span class="bv accent">{{ block.data.candidate_name }}</span></div>
+        {% else %}
+        <div class="brow"><span class="bk">Message</span><span class="bv">{{ block.data.message }}</span></div>
+        {% endif %}
+        <div class="brow"><span class="bk">Hash</span><code class="bv hash">{{ block.hash }}</code></div>
+        <div class="brow"><span class="bk">Prev Hash</span><code class="bv hash muted">{{ block.previous_hash }}</code></div>
+      </div>
+    </div>
+    {% if not forloop.last %}<div class="chain-connector">&#8595; linked via hash</div>{% endif %}
+    {% endfor %}
+  </div>
+  <div class="btn-row" style="justify-content:center;margin-top:2rem">
+    <button class="btn btn-outline" onclick="location.reload()">&#8635; Refresh</button>
+    <a href="{% url 'results' %}" class="btn btn-ghost">&#128202; Results</a>
+    <a href="{% url 'home' %}" class="btn btn-ghost">Home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "voting/base.html" %}
+{% block title %}Live Results — WOVS{% endblock %}
+{% block content %}
+
+{% if not_declared %}
+<div id="ndPopup" class="nd-overlay">
+  <div class="nd-box">
+    <div class="nd-icon">&#9201;</div>
+    <h2>Results Not Declared Yet</h2>
+    <p>The election results have not been officially announced. Please check back later.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Back to Home</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="page">
+  <div class="page-hero">
+    <div class="live-pill"><span class="dot"></span> Live Results</div>
+    <h1>Election Results</h1>
+    <p class="hero-sub">Results pulled directly from the blockchain ledger.</p>
+    <div class="chain-pill {% if chain_valid %}valid{% else %}invalid{% endif %}">
+      {% if chain_valid %}&#10004; Chain Verified &nbsp;&middot;&nbsp; {{ total }} votes recorded{% else %}&#10008; Chain Error{% endif %}
+    </div>
+  </div>
+
+  <div class="res-list">
+    {% for item in candidates %}
+    <div class="res-card {% if item.is_winner %}res-card-winner{% elif item.is_tie %}res-card-tie{% endif %}">
+      <div class="res-card-left">
+        {% if item.obj.photo %}
+        <img src="{{ item.obj.photo.url }}" class="res-card-photo">
+        {% else %}
+        <div class="res-card-photo-ph">{{ item.obj.name|first }}</div>
+        {% endif %}
+      </div>
+      <div class="res-card-body">
+        <div class="res-card-top">
+          <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap">
+            <div>
+              <div class="res-card-sym">{{ item.obj.symbol }}</div>
+              <div class="res-card-name {% if item.is_winner %}winner-name{% endif %}">
+                {% if item.is_winner %}&#128081; {% endif %}{{ item.obj.name }}
+              </div>
+              <div class="res-card-party">{{ item.obj.party }}</div>
+            </div>
+            {% if item.is_winner %}
+            <span class="result-badge winner-badge">&#127942; Winner</span>
+            {% elif item.is_tie %}
+            <span class="result-badge tie-badge">&#9868; Tie</span>
+            {% endif %}
+          </div>
+          <div class="res-card-pct {% if item.is_winner %}winner-pct{% endif %}">{{ item.pct }}%</div>
+        </div>
+
+        <div class="vote-progress-wrap">
+          <div class="vote-progress-track">
+            <div class="vote-progress-fill {% if item.is_winner %}bar-winner{% endif %}"
+                 data-width="{{ item.pct }}"
+                 {% if not item.is_winner %}style="background:var(--accent)"{% endif %}>
+            </div>
+          </div>
+          <div class="vote-progress-label">
+            <span>{{ item.votes }} votes</span>
+            <span class="{% if item.pct == 100 %}pct-complete{% else %}pct-bold{% endif %}">
+              {{ item.pct }}%{% if item.pct == 100 %} &nbsp;&#10004; Complete{% endif %}
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    {% empty %}
+    {% if not not_declared %}
+    <div class="empty-state">No candidates or votes recorded yet.</div>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  {% if not not_declared %}
+  <div class="btn-row" style="justify-content:center;margin-top:2rem">
+    <button class="btn btn-outline" onclick="location.reload()">&#8635; Refresh</button>
+    <a href="{% url 'blockchain_explorer' %}" class="btn btn-ghost">&#9741; Blockchain</a>
+    <a href="{% url 'home' %}" class="btn btn-ghost">Home</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.vote-progress-fill').forEach(function(b) {
+    var w = (b.dataset.width || '0') + '%';
+    b.style.width = '0';
+    setTimeout(function() {
+      b.style.transition = 'width 1.2s ease';
+      b.style.width = w;
+    }, 200);
+  });
+});
+</script>
+{% endblock %}

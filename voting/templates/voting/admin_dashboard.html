@@ -1,0 +1,153 @@
+{% extends "voting/base.html" %}
+{% block title %}Admin Dashboard — WOVS{% endblock %}
+{% block content %}
+<div class="admin">
+  <div class="admin-top">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p class="muted">Logged in as <strong>{{ request.session.admin_username }}</strong></p>
+    </div>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+      <a href="{% url 'pdf_results' %}" class="btn btn-outline btn-sm">&#128196; Results PDF</a>
+      <a href="{% url 'pdf_candidates' %}" class="btn btn-outline btn-sm">&#128196; Candidates PDF</a>
+      <a href="{% url 'admin_logout' %}" class="btn btn-outline btn-sm">Logout</a>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-n">{{ total_voters }}</div><div class="stat-l">Voters</div></div>
+    <div class="stat-box"><div class="stat-n">{{ voted_count }}</div><div class="stat-l">Voted</div></div>
+    <div class="stat-box"><div class="stat-n">{{ total_votes }}</div><div class="stat-l">Blockchain Votes</div></div>
+    <div class="stat-box"><div class="stat-n">{{ chain_length }}</div><div class="stat-l">Blocks</div></div>
+    <div class="stat-box {% if chain_valid %}s-green{% else %}s-red{% endif %}">
+      <div class="stat-n">{% if chain_valid %}&#10004;{% else %}&#10008;{% endif %}</div>
+      <div class="stat-l">Chain</div>
+    </div>
+  </div>
+
+  <!-- Declare Results Panel -->
+  <div class="panel">
+    <div class="panel-hd">&#128202; Result Declaration</div>
+    <div class="panel-bd" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+      <div>
+        {% if results_declared %}
+        <div style="color:var(--green);font-weight:600;font-size:.95rem">&#10004; Results are publicly declared</div>
+        {% if declared_at %}
+        <div class="muted" style="margin-top:.2rem">Declared on {{ declared_at|date:"d M Y, H:i" }}</div>
+        {% endif %}
+        {% else %}
+        <div style="color:var(--text2);font-size:.95rem">Results are currently <strong>hidden</strong> from the public</div>
+        <div class="muted" style="margin-top:.2rem">Click the button to make results visible to everyone</div>
+        {% endif %}
+      </div>
+      <form method="post" action="{% url 'declare_results' %}"
+            onsubmit="return confirm('{% if results_declared %}Hide results from public?{% else %}Declare results publicly?{% endif %}')">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if results_declared %}btn-outline{% else %}btn-primary{% endif %}">
+          {% if results_declared %}&#128274; Hide Results{% else %}&#128275; Declare Results Publicly{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Live vote count -->
+  <div class="panel">
+    <div class="panel-hd">Live Vote Count <span class="panel-note">Blockchain secured — cannot be modified</span></div>
+    <div class="panel-bd">
+      {% for item in candidates %}
+      <div class="res-row">
+        <div class="res-left">
+          {% if item.obj.photo %}
+          <img src="{{ item.obj.photo.url }}" class="res-thumb">
+          {% else %}
+          <div class="res-thumb-ph">{{ item.obj.name|first }}</div>
+          {% endif %}
+          <div>
+            <div class="res-name">{{ item.obj.name }}</div>
+            <div class="res-party">{{ item.obj.party }} &nbsp;{{ item.obj.symbol }}</div>
+          </div>
+        </div>
+        <div class="res-right">
+          <div class="res-pct">{{ item.pct }}%</div>
+          <div class="res-votes-sm">{{ item.votes }} votes</div>
+          <div class="bar-wrap">
+            <div class="bar" data-width="{{ item.pct }}"></div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <p class="muted">No candidates yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Add candidate -->
+  <div class="panel">
+    <div class="panel-hd">&#10133; Add Candidate</div>
+    <div class="panel-bd">
+      <form method="post" action="{% url 'add_candidate' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="grid3">
+          <div class="fg"><label>Name</label><input type="text" name="name" placeholder="Full name" required></div>
+          <div class="fg"><label>Party</label><input type="text" name="party" placeholder="Party name" required></div>
+          <div class="fg"><label>Symbol</label><input type="text" name="symbol" placeholder="★" maxlength="10" value="★"></div>
+          <div class="fg"><label>Photo</label><input type="file" name="photo" accept="image/*"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Add Candidate</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Candidates table -->
+  <div class="panel">
+    <div class="panel-hd">All Candidates</div>
+    <div class="panel-bd" style="padding:0">
+      <table class="tbl">
+        <thead>
+          <tr><th>Photo</th><th>Name</th><th>Party</th><th>Symbol</th><th>Votes</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for item in candidates %}
+          <tr>
+            <td>{% if item.obj.photo %}<img src="{{ item.obj.photo.url }}" class="tbl-thumb">{% else %}—{% endif %}</td>
+            <td>{{ item.obj.name }}</td>
+            <td>{{ item.obj.party }}</td>
+            <td>{{ item.obj.symbol }}</td>
+            <td><strong>{{ item.votes }}</strong></td>
+            <td>
+              <form method="post" action="{% url 'delete_candidate' item.obj.pk %}"
+                    onsubmit="return confirm('Delete {{ item.obj.name }}?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="muted" style="text-align:center;padding:1.5rem">No candidates added yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel-links">
+    <a href="{% url 'admin_voters' %}" class="btn btn-ghost">&#128101; All Voters</a>
+    <a href="{% url 'blockchain_explorer' %}" class="btn btn-ghost">&#9741; Blockchain</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.bar').forEach(function(b) {
+    var w = (b.dataset.width || '0') + '%';
+    b.style.width = '0';
+    setTimeout(function() {
+      b.style.transition = 'width 1s ease';
+      b.style.width = w;
+    }, 300);
+  });
+});
+</script>
+{% endblock %}

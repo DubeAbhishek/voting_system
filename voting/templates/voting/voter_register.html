@@ -1,0 +1,90 @@
+{% extends "voting/base.html" %}
+{% block title %}Register — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card wide">
+    <div class="auth-head">
+      <div class="auth-ico">&#128221;</div>
+      <h1>Voter Registration</h1>
+      <p>Create your secure voting account</p>
+    </div>
+    <form method="post" id="regForm">
+      {% csrf_token %}
+      <input type="hidden" name="face_data" id="faceData">
+      <div class="grid2">
+        <div class="fg"><label>Full Name</label><input type="text" name="full_name" placeholder="As per Aadhar card" required></div>
+        <div class="fg"><label>Date of Birth</label><input type="date" name="dob" required></div>
+        <div class="fg"><label>Phone Number</label><input type="tel" name="phone" placeholder="10-digit number" required></div>
+        <div class="fg"><label>Aadhar / Voter ID Number</label><input type="text" name="aadhar" placeholder="12-digit Aadhar" required></div>
+        <div class="fg"><label>Password</label><input type="password" name="password" id="pw1" placeholder="Create a strong password" required></div>
+        <div class="fg"><label>Confirm Password</label><input type="password" id="pw2" placeholder="Re-enter password" required></div>
+      </div>
+      <div class="cam-section">
+        <div class="cam-label">&#128247; Face Capture <span class="req-badge">Required</span></div>
+        <p class="hint-text">Your face will verify your identity at login. Look directly at the camera.</p>
+        <div class="cam-box" id="camBox">
+          <video id="camVid" autoplay playsinline style="display:none;width:100%"></video>
+          <canvas id="camCanvas" style="display:none"></canvas>
+          <img id="camPreview" style="display:none;width:100%;border-radius:8px" alt="Face">
+          <div id="camPh" class="cam-ph"><span>&#128247;</span><p>Click Start Camera below</p></div>
+          <div id="capCheck" style="display:none" class="cap-check">&#10004; Face Captured</div>
+        </div>
+        <div class="cam-btns">
+          <button type="button" class="btn btn-outline" id="startCamBtn" onclick="startCam()">Start Camera</button>
+          <button type="button" class="btn btn-primary" id="capBtn" onclick="capture()" style="display:none">Capture Face</button>
+          <button type="button" class="btn btn-ghost" id="retakeBtn" onclick="retake()" style="display:none">Retake</button>
+        </div>
+        <div id="faceErr" class="err-msg" style="display:none">Please capture your face photo before registering.</div>
+      </div>
+      <div id="pwErr" class="err-msg" style="display:none">Passwords do not match.</div>
+      <button type="button" class="btn btn-primary btn-full btn-lg" onclick="submitReg()">Register &amp; Get Voter ID</button>
+    </form>
+    <p class="switch-link">Already registered? <a href="{% url 'voter_login' %}">Login here</a></p>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var stream = null, captured = false;
+async function startCam() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    document.getElementById('camVid').srcObject = stream;
+    document.getElementById('camVid').style.display = 'block';
+    document.getElementById('camPh').style.display = 'none';
+    document.getElementById('startCamBtn').style.display = 'none';
+    document.getElementById('capBtn').style.display = 'inline-flex';
+  } catch(e) { alert('Camera access denied. Please allow camera access.'); }
+}
+function capture() {
+  var v = document.getElementById('camVid'), c = document.getElementById('camCanvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  var url = c.toDataURL('image/jpeg', 0.85);
+  document.getElementById('faceData').value = url;
+  document.getElementById('camPreview').src = url;
+  document.getElementById('camPreview').style.display = 'block';
+  document.getElementById('camVid').style.display = 'none';
+  document.getElementById('capBtn').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'inline-flex';
+  document.getElementById('capCheck').style.display = 'block';
+  if (stream) stream.getTracks().forEach(function(t){t.stop();});
+  captured = true;
+}
+function retake() {
+  captured = false;
+  document.getElementById('faceData').value = '';
+  document.getElementById('camPreview').style.display = 'none';
+  document.getElementById('capCheck').style.display = 'none';
+  document.getElementById('retakeBtn').style.display = 'none';
+  document.getElementById('startCamBtn').style.display = 'inline-flex';
+}
+function submitReg() {
+  var pw1 = document.getElementById('pw1').value, pw2 = document.getElementById('pw2').value;
+  document.getElementById('pwErr').style.display = pw1 !== pw2 ? 'block' : 'none';
+  document.getElementById('faceErr').style.display = !captured ? 'block' : 'none';
+  if (pw1 !== pw2 || !captured) return;
+  document.getElementById('regForm').submit();
+}
+</script>
+{% endblock %}

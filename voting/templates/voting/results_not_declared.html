@@ -1,0 +1,12 @@
+{% extends "voting/base.html" %}
+{% block title %}Results — WOVS{% endblock %}
+{% block content %}
+<div class="page">
+  <div class="page-hero" style="padding:4rem 1rem">
+    <div style="font-size:3rem;margin-bottom:1rem">&#9201;</div>
+    <h1>Results Not Yet Declared</h1>
+    <p class="hero-sub">The election results have not been officially declared yet.<br>Please check back later.</p>
+    <a href="{% url 'home' %}" class="btn btn-outline" style="margin-top:1.5rem">&larr; Back to Home</a>
+  </div>
+</div>
+{% endblock %}

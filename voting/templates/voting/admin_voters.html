@@ -1,0 +1,28 @@
+{% extends "voting/base.html" %}
+{% block title %}All Voters — WOVS Admin{% endblock %}
+{% block content %}
+<div class="admin">
+  <div class="admin-top">
+    <div><h1>Registered Voters</h1><p class="muted">Total: {{ voters|length }}</p></div>
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-outline btn-sm">&larr; Dashboard</a>
+  </div>
+  <div class="panel">
+    <div class="panel-bd" style="padding:0">
+      <table class="tbl">
+        <thead><tr><th>Voter ID</th><th>Full Name</th><th>Phone</th><th>Aadhar</th><th>DOB</th><th>Face</th><th>Voted</th><th>Registered</th></tr></thead>
+        <tbody>
+          {% for v in voters %}
+          <tr>
+            <td><code class="code-sm">{{ v.voter_id }}</code></td>
+            <td>{{ v.full_name }}</td><td>{{ v.phone }}</td><td>{{ v.aadhar }}</td><td>{{ v.dob }}</td>
+            <td>{% if v.face_image %}<img src="{{ v.face_image.url }}" class="tbl-face">{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td>{% if v.has_voted %}<span class="badge badge-green">Voted</span>{% else %}<span class="badge badge-gray">Pending</span>{% endif %}</td>
+            <td class="muted">{{ v.registered_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% empty %}<tr><td colspan="8" class="muted" style="text-align:center;padding:2rem">No voters registered yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "voting/base.html" %}
+{% block title %}Admin Face Verification — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-ico">&#128737;</div>
+      <h1>Admin Face Verification</h1>
+      <p>Final security step before accessing the admin panel</p>
+    </div>
+    <div class="cam-box" style="margin:1rem 0;min-height:200px">
+      <video id="fv" autoplay playsinline style="display:none;width:100%"></video>
+      <canvas id="fc" style="display:none"></canvas>
+      <div id="fvPh" class="cam-ph"><span>&#128247;</span><p>Click Start Camera</p></div>
+    </div>
+    <div id="vstatus" class="vstatus" style="display:none"></div>
+    <div class="cam-btns" style="justify-content:center">
+      <button class="btn btn-outline" id="startBtn" onclick="startFace()">Start Camera</button>
+      <button class="btn btn-primary" id="verifyBtn" onclick="doVerify()" style="display:none">Verify &amp; Enter Admin Panel</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var verifyUrl = "{% url 'admin_verify_face' %}";
+var redirectUrl = "{% url 'admin_dashboard' %}";
+var fs = null;
+async function startFace() {
+  try {
+    fs = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    var v = document.getElementById('fv');
+    v.srcObject = fs; v.style.display = 'block';
+    document.getElementById('fvPh').style.display = 'none';
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('verifyBtn').style.display = 'inline-flex';
+  } catch(e) { alert('Camera access required.'); }
+}
+async function doVerify() {
+  var v = document.getElementById('fv'), c = document.getElementById('fc');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  var url = c.toDataURL('image/jpeg', 0.85);
+  var s = document.getElementById('vstatus');
+  s.style.display = 'block'; s.className = 'vstatus loading'; s.textContent = 'Verifying...';
+  var fd = new FormData();
+  fd.append('face_data', url);
+  fd.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+  var r = await fetch(verifyUrl, {method:'POST', body:fd});
+  var d = await r.json();
+  if (d.success) {
+    if (fs) fs.getTracks().forEach(function(t){t.stop();});
+    s.className = 'vstatus success'; s.textContent = 'Verified! Entering admin panel...';
+    setTimeout(function(){ window.location.href = redirectUrl; }, 1400);
+  } else {
+    s.className = 'vstatus error'; s.textContent = 'Failed: ' + d.error;
+  }
+}
+</script>
+{% endblock %}

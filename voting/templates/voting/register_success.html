@@ -1,0 +1,31 @@
+{% extends "voting/base.html" %}
+{% block title %}Registration Successful — WOVS{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="success-head">
+      <div class="success-ico">&#10004;</div>
+      <h1>Registration Successful!</h1>
+      <p>Welcome, <strong>{{ voter.full_name }}</strong></p>
+    </div>
+    <div class="id-card">
+      <div class="id-card-top">Your Voter Credentials</div>
+      <div class="id-row"><span class="id-k">Voter ID</span><span class="id-v accent">{{ voter.voter_id }}</span></div>
+      <div class="id-row"><span class="id-k">Full Name</span><span class="id-v">{{ voter.full_name }}</span></div>
+      <div class="id-row"><span class="id-k">Phone</span><span class="id-v">{{ voter.phone }}</span></div>
+      <div class="id-row"><span class="id-k">Aadhar</span><span class="id-v">{{ voter.aadhar }}</span></div>
+      <div class="id-row"><span class="id-k">Date of Birth</span><span class="id-v">{{ voter.dob }}</span></div>
+    </div>
+    {% if voter.barcode_image %}
+    <div class="barcode-wrap">
+      <div class="barcode-title">&#128242; Your QR Login Barcode</div>
+      <p class="hint-text">Save this QR code. Scan it at login to auto-fill your Voter ID.</p>
+      <div class="barcode-img-box"><img src="{{ voter.barcode_image.url }}" alt="QR Barcode" class="barcode-img"></div>
+      <a href="{{ voter.barcode_image.url }}" download="WOVS_{{ voter.voter_id }}_barcode.png" class="btn btn-outline btn-sm">&#11015; Download QR Barcode</a>
+    </div>
+    {% endif %}
+    <div class="notice">&#9888; <strong>Save your Voter ID:</strong> <code>{{ voter.voter_id }}</code><br>You need this + password + face to login.</div>
+    <a href="{% url 'voter_login' %}" class="btn btn-primary btn-full" style="margin-top:1.25rem">Proceed to Login &rarr;</a>
+  </div>
+</div>
+{% endblock %}
